@@ -119,49 +119,7 @@ Antes de disparar a atualização, este script audita a saúde do sistema para g
 
 ### Script: `arch-check.sh`
 
-Salve em `~/scripts/arch-check.sh`:
-
-```bash
-#!/usr/bin/env bash
-# arch-check.sh - Diagnóstico de Saúde do Sistema
-
-set -euo pipefail
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
-
-echo -e "${BLUE}=== PASSO 1: VERIFICANDO SERVIÇOS FALHADOS ===${NC}"
-if systemctl --failed --quiet | grep -q "0 loaded units listed"; then
-    echo -e "${GREEN}[✓] Nenhum serviço do systemd falhou.${NC}"
-else
-    echo -e "${RED}[!] Serviços com falha encontrados:${NC}"
-    systemctl --failed --no-pager
-fi
-
-echo -e "\n${BLUE}=== PASSO 2: BUSCANDO ERROS GRAVES NOS LOGS ===${NC}"
-# Exibe apenas erros críticos (Priority 3 ou menor) do boot atual
-sudo journalctl -p 3 -xb --no-pager | head -n 20
-
-echo -e "\n${BLUE}=== PASSO 3: CONFLITOS DE CONFIGURAÇÃO (.PACNEW/.PACSAVE) ===${NC}"
-PACFILES=$(find /etc -regextype posix-extended -regex ".*\.pac(new|save)" 2>/dev/null || true)
-if [ -n "$PACFILES" ]; then
-    echo -e "${RED}[!] Arquivos de configuração pendentes encontrados:${NC}"
-    echo "$PACFILES"
-    echo -e "${YELLOW}[i] Recomenda-se rodar 'pacdiff' para mesclá-los antes de atualizar.${NC}"
-else
-    echo -e "${GREEN}[✓] Nenhum conflito de configuração pendente.${NC}"
-fi
-
-echo -e "\n${BLUE}=== PASSO 4: SNAPSHOT DE SEGURANÇA DA LISTA DE PACOTES ===${NC}"
-BACKUP_DIR="$HOME/.cache/arch-backups"
-mkdir -p "$BACKUP_DIR"
-pacman -Qqe > "$BACKUP_DIR/pkglist-official.txt"
-pacman -Qqm > "$BACKUP_DIR/pkglist-aur.txt"
-echo -e "${GREEN}[✓] Backup das listas de pacotes salvo em ~/.cache/arch-backups/${NC}"
-```
+Baixe manualmente em scripts e salve em `~/scripts/arch-check.sh` ou rode `git clone https://github.com/onlyatsug/onlyarch-dots-config` na sua pasta de preferência.
 
 **Uso:**
 
@@ -186,43 +144,7 @@ Depois que a Etapa 2 confirma que o sistema está estável, este script atualiza
 
 ### Script: `arch-update.sh`
 
-Salve em `~/scripts/arch-update.sh`:
-
-```bash
-#!/usr/bin/env bash
-# arch-atualizar.sh - Atualização Completa e Faxina Segura
-
-set -euo pipefail
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-NC='\033[0m'
-
-echo -e "${YELLOW}[*] Atualizando sistema completo (Oficiais + AUR via Yay)...${NC}"
-# 'yay' nativamente gerencia tanto a sincronização do pacman quanto o AUR com segurança
-yay -Syu
-
-echo -e "\n${YELLOW}[*] Removendo dependências de compilação desnecessárias do Yay...${NC}"
-yay -Yc --noconfirm
-
-echo -e "\n${YELLOW}[*] Removendo pacotes órfãos do sistema...${NC}"
-if pacman -Qtdq > /dev/null 2>&1; then
-    sudo pacman -Rns $(pacman -Qtdq) --noconfirm
-else
-    echo -e "${GREEN}[✓] Nenhum pacote órfão detectado para remoção.${NC}"
-fi
-
-echo -e "\n${YELLOW}[*] Limpando arquivos temporários de build do Yay...${NC}"
-# Limpa caches de compilação antigos do AUR sem remover pacotes baixados válidos
-yay -Sc --noconfirm
-
-echo -e "\n${YELLOW}[*] Limpando cache local de usuário (~/.cache)...${NC}"
-# Preserva o diretório de backups criado na etapa anterior e limpa o restante do lixo temporário
-find "$HOME/.cache" -mindepth 1 -maxdepth 1 -not -name "arch-backups" -exec rm -rf {} + 2>/dev/null || true
-
-echo -e "\n${GREEN}=== SISTEMA ATUALIZADO E LIMPO COM SUCESSO! ===${NC}"
-```
+Baixe manualmente em scripts e salve em `~/scripts/arch-update.sh` ou rode `git clone https://github.com/onlyatsug/onlyarch-dots-config` na sua pasta de preferência.
 
 **Uso:**
 
@@ -238,7 +160,6 @@ chmod +x arch-update.sh
 Resumo de tudo o que precisa ser feito uma única vez:
 
 ```bash
-# 1. Etapa 1 — infraestrutura
 sudo sed -i 's/^#MaxRetentionSec=.*/MaxRetentionSec=2week/' /etc/systemd/journald.conf
 sudo systemctl restart systemd-journald
 
@@ -259,10 +180,10 @@ When = PostTransaction
 Exec = /usr/bin/bash -c "/usr/bin/pacman -Qdt || true"
 EOF
 
-# 2. Scripts das Etapas 2 e 3
 mkdir -p ~/scripts
+
 # baixe e copie arch-check.sh e arch-update.sh para ~/scripts/
 chmod +x ~/scripts/arch-check.sh ~/scripts/arch-atualizar.sh
 ```
 
-Recomendação no dia a dia: rode `arch-check.sh` → resolva qualquer alerta (serviços falhos, `.pacnew`) → só então rode `arch-update.sh`.
+Recomendação de uso no dia a dia: rode `arch-check.sh` → resolva qualquer alerta (serviços falhos, `.pacnew`) → só então rode `arch-update.sh`.
