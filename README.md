@@ -155,7 +155,7 @@ chmod +x arch-update.sh
 
 ---
 
-## 🚀 Instalação rápida
+## Instalação rápida
 
 Resumo de tudo o que precisa ser feito uma única vez:
 
